@@ -11,9 +11,11 @@ CÓMO SE RELLENA
 
 ## Parte B · C01 · Más sesiones no es más rendimiento
 1. ¿Cuántas llamadas por segundo y qué p95 tuviste con 1, 2 y 8 sesiones? ¿Qué número de sesiones recomiendas y por qué?
+Con 1 sesión (C01_N1) tuve 4,0 llamadas/s y un p95 de 258,0 ms; al subir a 8 sesiones (C01_N8) hice 7,0 llamadas/s pero el p95 se disparó a 2056,2 ms; y al bajar a 2 sesiones (C01_N2) conseguí 7,3 llamadas/s con un p95 de 311 ms (según docs/bitacora/lab7/evidencia/casos/20261125T181223Z_C01_entender.txt, docs/bitacora/lab7/evidencia/casos/20261125T183101Z_C01_validar.txt y docs/bitacora/lab7/evidencia/casos/20261125T183116Z_C01_observar.txt). Recomiendo dejar el pool en 2 sesiones porque coincide con las 2 CPU disponibles en la instancia (CPU_COUNT = 2), logrando el mismo rendimiento máximo sin generar cola de espera.
 2. ¿Qué evento domina con 8 sesiones y qué significa en Oracle Free?
+Con 8 sesiones el evento que domina es resmgr:cpu quantum, ocupando el 75 % de las muestras de ASH (231 muestras esperando frente a 77 trabajando en CPU, según docs/bitacora/lab7/evidencia/casos/20261125T181334Z_C01_diagnosticar.txt). En Oracle Free esto significa que el gestor de recursos limita la base de datos a usar como máximo 2 CPU físicas simultáneas, así que las otras 6 sesiones no pueden trabajar a la vez y se quedan haciendo cola esperando su turno de CPU
 3. Comprueba la ley de Little (N = X · R) con tus tres medidas.
-
+Con los datos de docs/bitacora/lab7/evidencia/casos/20261125T183116Z_C01_observar.txt, al multiplicar las llamadas por segundo (X) por la latencia media en segundos (R = MS_MEDIO / 1000) sale prácticamente el número de sesiones de cada tanda: en C01_N1 da 4,0 × 0,2426 = 0,97 (≈ 1,0 sesión), en C01_N2 da 7,3 × 0,2720 = 1,99 (≈ 2,0 sesiones) y en C01_N8 da 7,0 × 1,1200 = 7,84 (≈ 7,9 sesiones). Se comprueba que cuando las 2 CPU ya están saturadas, aumentar la concurrencia (N) solo dispara el tiempo de respuesta (R).
 ## Parte C · C03 · Literales y análisis completos
 1. Análisis completos y tiempo con literales, con variables de enlace y con CURSOR_SHARING = FORCE (tus cifras).
 2. ¿Por qué FORCE es un puente y no la solución? ¿Qué ve el DBA en V$SQL que lo delata (FORCE_MATCHING_SIGNATURE)?

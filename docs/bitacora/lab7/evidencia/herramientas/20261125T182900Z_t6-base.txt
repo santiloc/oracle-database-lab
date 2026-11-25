@@ -1,0 +1,3 @@
+== EVIDENCIA alumno=E018 hora=2026-11-25T18:29:00Z origen=t6/base
+== EVIDENCIA contenedor=5cee27d91cd1 dbid=1509902213 arranque=2026-11-25T17:58:03 scn=13487598
+== Líneas base registradas (T6.LINEA_BASE) ==
