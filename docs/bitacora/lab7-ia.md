@@ -63,3 +63,66 @@ ALTER PLUGGABLE DATABASE FREEPDB1 SAVE STATE;
 **Qué hace (con mis palabras; línea a línea si es SQL corto):**ALTER PLUGGABLE DATABASE FREEPDB1 OPEN;: abre la base de datos conectable FREEPDB1 en modo lectura y escritura (READ WRITE) para permitir el acceso a los datos del esquema TIENDASUR y poder instalar el banco T6.
 ALTER PLUGGABLE DATABASE FREEPDB1 SAVE STATE;: guarda el estado abierto de la PDB para que Oracle la levante automáticamente cada vez que se reinicie la instancia o el contenedor.
 **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):**  no aplica
+
+
+## Entrada 2
+- **Herramienta:** Gemini
+- **Prompt (literal, copiado tal cual):**
+```text
+me sale error aqui: EXEC DBMS_STATS.GATHER_TABLE_STATS(
+'T6', 'CARRITO',
+no_invalidate => FALSE)
+```
+**Código recibido (el fragmento, o la ruta del archivo donde está):** 
+ALTER SESSION SET CONTAINER = FREEPDB1;
+EXEC DBMS_STATS.GATHER_TABLE_STATS('T6', 'CARRITO', no_invalidate => FALSE);
+**Dónde lo usé (parte, script o pregunta):**:Parte E · Caso C12 (actualización manual de estadísticas obsoletas en Terminal 2)
+**Propósito (para qué lo necesitaba):**:corregir el error de sintaxis de SQL*Plus provocado al pegar el comando EXEC partido en varias líneas sin guion de continuación y con restos en el búfer.
+**Qué hace (con mis palabras; línea a línea si es SQL corto):**ALTER SESSION SET CONTAINER = FREEPDB1;: cambia el contexto de la sesión a la PDB FREEPDB1.
+EXEC DBMS_STATS.GATHER_TABLE_STATS('T6', 'CARRITO', no_invalidate => FALSE);: actualiza las estadísticas de la tabla T6.CARRITO en una sola línea e invalida inmediatamente los cursores antiguos en memoria para que el optimizador genere un plan nuevo con las filas reales.
+**Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):**  docs/bitacora/lab7/evidencia/casos/20261126T165106Z_C12_solucionar.txt
+
+
+## Entrada 3
+- **Herramienta:** Gemini
+- **Prompt (literal, copiado tal cual):**
+```text
+caso C12 validar
+== Caso C12 ★ · Tras la carga nocturna el plan se equivoca (estadísticas obsoletas e histograma)
+>> 6.4/C12_estadisticas-obsoletas/validar.sql  ->  salidas/C12_validar.txt
+
+SYS@FREE> ALTER SESSION SET CONTAINER = FREEPDB1;
+
+Session altered.
+
+SYS@FREE> SET ECHO OFF FEEDBACK OFF
+
+RESULTADO
+--------------------------------------------------------------------------------------------------------------
+OK    Estadísticas de CARRITO al día: 200100 filas (reales 200100), STALE = NO
+FALLO Lecturas lógicas del informe: 5907 frente a
+OK    El informe usa ahora HASH JOIN
+   evidencia: docs/bitacora/lab7/evidencia/casos/20261126T165739Z_C12_validar.txt
+!! Hay comprobaciones en FALLO: repasa la fase solucionar
+```
+**Código recibido (el fragmento, o la ruta del archivo donde está):** 
+# Secuencia completa en Terminal 1 (bash):
+caso C12 provocar
+caso C12 entender
+caso C12 diagnosticar
+caso C12 solucionar
+caso C12 validar
+caso C12 observar
+
+# Regeneración del cursor posterior en Terminal 2 (SQL*Plus en FREEPDB1):
+ALTER SESSION SET CONTAINER = FREEPDB1;
+ALTER SESSION SET optimizer_adaptive_plans = FALSE;
+SELECT /*+ GATHER_PLAN_STATISTICS t6_c12_despues */ COUNT(*), SUM(p.importe) FROM t6.carrito k JOIN t6.pedido p ON p.id_pedido = k.id_pedido;
+
+**Dónde lo usé (parte, script o pregunta):** Parte E · Caso C12 (validación tras actualizar estadísticas en T6.CARRITO)
+**Propósito (para qué lo necesitaba):** entender por qué validar.sql marcaba FALLO con el valor de comparación vacío (5907 frente a ) y regenerar ambos cursores (el lento de provocar y el rápido de solucionar) en v$sql para que la validación pasara en OK.
+**Qué hace (con mis palabras; línea a línea si es SQL corto):**
+caso C12 provocar ... observar: ejecuta de seguido todas las fases del caso para que el cursor antiguo (NESTED LOOPS con 212 241 lecturas) siga en la caché de cursores (v$sql) al validar.
+ALTER SESSION SET optimizer_adaptive_plans = FALSE;: desactiva los planes adaptativos en la sesión para observar el plan puro elegido por el optimizador con las nuevas estadísticas.
+SELECT /*+ GATHER_PLAN_STATISTICS t6_c12_despues */ ...: ejecuta la consulta del informe tras recoger estadísticas para que quede registrada en v$sql usando HASH JOIN (5 907 lecturas) y validar.sql pueda compararla con el cursor anterior.
+**Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):** docs/bitacora/lab7/evidencia/casos/20261126T165828Z_C12_provocar.txt, docs/bitacora/lab7/evidencia/casos/20261126T165831Z_C12_diagnosticar.txt y docs/bitacora/lab7/evidencia/casos/20261126T165834Z_C12_validar.txt (y el archivo final *_C12_validar.txt con las 3 líneas en OK)
