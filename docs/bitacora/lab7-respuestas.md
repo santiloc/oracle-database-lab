@@ -62,32 +62,42 @@ ASH señaló que la acción C17_V1 concentraba casi todas las muestras activas e
 ## Parte F · C18 · SQL Plan Management
 1. PLAN_HASH_VALUE y lecturas del lunes, del martes y con la línea base.
 El lunes el informe (SQL_ID 8hn59jfgw00y7) se ejecutaba con el plan 1767728868 (INDEX RANGE SCAN sobre IX_T6_PED_ESTADO) consumiendo 196 lecturas lógicas por ejecución y 5,4 ms (evidencias docs/bitacora/lab7/evidencia/casos/20261126T182525Z_C18_provocar.txt y docs/bitacora/lab7/evidencia/casos/20261126T182602Z_C18_entender.txt). El martes, tras desaparecer el histograma de ESTADO en la recogida nocturna, el plan cambió a 2571571058 (TABLE ACCESS FULL sobre PEDIDO) y subió a 5 227 lecturas lógicas por ejecución y 21,4 ms (evidencias docs/bitacora/lab7/evidencia/casos/20261126T182525Z_C18_provocar.txt y docs/bitacora/lab7/evidencia/casos/20261126T182602Z_C18_entender.txt). Tras cargar el plan del lunes desde AWR como línea base aceptada (SQL_PLAN_0a27u7nan424ba00b9863), el informe volvió a usar el plan 1767728868 con 191 lecturas lógicas por ejecución y 11,7 ms manteniendo intactas las estadísticas del martes (evidencias docs/bitacora/lab7/evidencia/casos/20261126T182653Z_C18_solucionar.txt y docs/bitacora/lab7/evidencia/casos/20261126T182707Z_C18_validar.txt).
-2. ¿Qué hizo la evolución con el plan nuevo y por qué? ¿Qué queda pendiente para que no vuelva a pasar?
-Cuando el optimizador volvió a generar el plan de recorrido completo (SQL_PLAN_0a27u7nan424b95a18d93), SPM lo capturó automáticamente en el historial como no aceptado (ACCEPTED = NO) y la tarea de evolución (SPM EVOLVE, TASK_124) ejecutó ambos planes para compararlos, rechazando el plan nuevo porque su rendimiento verificado fue 0,13265 veces peor que el del plan de línea base (evidencia docs/bitacora/lab7/evidencia/casos/20261126T182718Z_C18_observar.txt). Para que no vuelva a ocurrir en futuras recogidas de estadísticas, queda pendiente corregir la preferencia METHOD_OPT de la tabla T6.PEDIDO (que está fijada en FOR ALL COLUMNS SIZE 1) y volver a generar y publicar el histograma sobre la columna sesgada ESTADO siguiendo el procedimiento de estadísticas con red (evidencias docs/bitacora/lab7/evidencia/casos/20261126T182525Z_C18_provocar.txt y docs/bitacora/lab7/evidencia/casos/20261126T182718Z_C18_observar.txt).
-## Parte G · Incidente 1 · INC-6NN
-- **Síntoma (con números):**
-- **Playbook y pasos seguidos (herramientas y vistas):**
-- **Causa raíz:**
-- **Arreglo aplicado (órdenes exactas) y por qué ese:**
-- **Verificación (archivo de evidencia con todo OK):**
-- **Prevención (qué evitaría que se repita):**
 
-## Parte G · Incidente 2 · INC-6NN
-- **Síntoma (con números):**
-- **Playbook y pasos seguidos (herramientas y vistas):**
-- **Causa raíz:**
-- **Arreglo aplicado (órdenes exactas) y por qué ese:**
-- **Verificación (archivo de evidencia con todo OK):**
-- **Prevención (qué evitaría que se repita):**
+## Parte G · Incidente 1 · INC-605
+- **Síntoma (con números):**El informe de cestas abandonadas (módulo informes) pasó de tardar alrededor de 1 segundo a degradarse tras la carga nocturna de 168 000 filas nuevas en T6.CESTA. Las estadísticas registraban 100 filas frente a las 168 100 filas reales y la consulta ejecutaba un plan con bucles anidados (NESTED LOOPS) en lugar de HASH JOIN.
+- **Playbook y pasos seguidos (herramientas y vistas):**Seguí el playbook PB-3 (El plan cambió) y el runbook RB-2 (Estadísticas con red). Revisé las pistas del incidente, el estado de verificación inicial (docs/bitacora/lab7/evidencia/incidentes/20261126T183513Z_INC-605_verificar.txt), las estadísticas y bloqueos de T6.CESTA (t6 estad CESTA / DBA_TAB_STATISTICS) y el plan de ejecución del informe (t6 plan).
+- **Causa raíz:**Tras la carga masiva de 168 000 filas en T6.CESTA, la tarea automática nocturna no pudo actualizar sus estadísticas porque la tabla tenía el bloqueo activo (STATTYPE_LOCKED = ALL). Al seguir estimando solo 100 filas, el optimizador eligió NESTED LOOPS repetido 168 100 veces en lugar de un HASH JOIN.
+- **Arreglo aplicado (órdenes exactas) y por qué ese:**Desbloqueé temporalmente la tabla, recogí las estadísticas en modo pendiente con red de seguridad invalidando los cursores antiguos, las publiqué y volví a bloquear la tabla para protegerla frente a cambios no controlados:
+EXEC DBMS_STATS.UNLOCK_TABLE_STATS('T6', 'CESTA');
+EXEC DBMS_STATS.SET_TABLE_PREFS('T6', 'CESTA', 'PUBLISH', 'FALSE');
+EXEC DBMS_STATS.GATHER_TABLE_STATS('T6', 'CESTA', no_invalidate => FALSE);
+EXEC DBMS_STATS.PUBLISH_PENDING_STATS('T6', 'CESTA');
+EXEC DBMS_STATS.SET_TABLE_PREFS('T6', 'CESTA', 'PUBLISH', 'TRUE');
+EXEC DBMS_STATS.LOCK_TABLE_STATS('T6', 'CESTA');
+- **Verificación (archivo de evidencia con todo OK):**docs/bitacora/lab7/evidencia/incidentes/20261126T183606Z_INC-605_verificar.txt (confirma estadísticas actualizadas a 168 100 filas reales, unión mediante HASH JOIN y estadísticas bloqueadas en ALL).
+- **Prevención (qué evitaría que se repita):**Incluir en los procesos ETL o cargas masivas nocturnas de T6.CESTA el desbloqueo controlado, la recogida y publicación de estadísticas con red (PUBLISH = FALSE y PUBLISH_PENDING_STATS) y el posterior bloqueo al finalizar la carga.
 
-## Parte G · Incidente 3 · INC-6NN
-- **Síntoma (con números):**
-- **Playbook y pasos seguidos (herramientas y vistas):**
-- **Causa raíz:**
-- **Arreglo aplicado (órdenes exactas) y por qué ese:**
-- **Verificación (archivo de evidencia con todo OK):**
-- **Prevención (qué evitaría que se repita):**
+## Parte G · Incidente 2 · INC-607
+- **Síntoma (con números):**: La consulta del historial de pedidos del cliente 2746 (SELECT /* t6_inc607_historial */) consumía 6 197 lecturas lógicas de media por ejecución (más de 5 000 por recorrido completo de tabla), aunque su índice sobre ID_CLIENTE estaba en estado VALID, VISIBLE y con estadísticas al día.
+- **Playbook y pasos seguidos (herramientas y vistas):**Seguí el playbook PB-3 (El plan cambió) y el runbook RB-4 (SPM). Revisé las pistas y la verificación inicial (docs/bitacora/lab7/evidencia/incidentes/20261126T183644Z_INC-607_romper.txt), consulté la sección Note del plan en memoria (t6 plan) y listé las líneas base almacenadas con t6 spm lista inc607 (DBA_SQL_PLAN_BASELINES).
+- **Causa raíz:**Existía una SQL Plan Baseline cargada manualmente desde la caché de cursores (SQL_HANDLE SQL_68ec219200df8fe9, PLAN_NAME SQL_PLAN_6jv11k80dz3z995a18d93) marcada con ENABLED = YES, ACCEPTED = YES y FIXED = YES para un plan de recorrido completo de tabla (TABLE ACCESS FULL), lo que obligaba al optimizador a ignorar el índice por ID_CLIENTE.
+- **Arreglo aplicado (órdenes exactas) y por qué ese:**Eliminé la línea base fijada de recorrido completo mediante DBMS_SPM.DROP_SQL_PLAN_BASELINE para liberar el plan y permitir que el optimizador volviera a seleccionar el acceso por índice sobre ID_CLIENTE:
+DECLARE v_res PLS_INTEGER; BEGIN v_res := DBMS_SPM.DROP_SQL_PLAN_BASELINE(sql_handle => 'SQL_68ec219200df8fe9', plan_name => 'SQL_PLAN_6jv11k80dz3z995a18d93'); END; /
+- **Verificación (archivo de evidencia con todo OK):**docs/bitacora/lab7/evidencia/incidentes/20261126T183803Z_INC-607_verificar.txt (confirma que no queda ninguna línea base FIXED activa, el historial usa el índice por ID_CLIENTE y las lecturas bajaron de 6 197 a 15 por ejecución).
+- **Prevención (qué evitaría que se repita):**Auditar periódicamente DBA_SQL_PLAN_BASELINES para evitar dejar líneas base con FIXED = YES tras pruebas de emergencia, y verificar siempre el rendimiento real mediante evolución SPM antes de fijar un plan en producción.
+
+## Parte G · Incidente 3 · INC-612
+- **Síntoma (con números):**La búsqueda de recuperación de contraseña por correo electrónico (SELECT MAX(id_cliente) FROM t6.cliente WHERE UPPER(email) = UPPER(:correo)) tardaba casi un segundo con pocos usuarios, consumía CPU y realizaba 1 426 lecturas lógicas por consulta recorriendo toda la tabla T6.CLIENTE.
+- **Playbook y pasos seguidos (herramientas y vistas):**Seguí el playbook PB-5 (Análisis y CPU) y el runbook RB-3 (Índices con red). Inspeccioné las pistas y el diagnóstico inicial (docs/bitacora/lab7/evidencia/incidentes/20261126T183823Z_INC-612_verificar.txt), revisé el plan de ejecución y sus predicados (t6 plan) y listé los índices existentes en T6.CLIENTE con t6 indices CLIENTE (DBA_INDEXES y DBA_IND_COLUMNS).
+- **Causa raíz:**El día anterior se había borrado el índice basado en función sobre UPPER(email) en T6.CLIENTE; al aplicar UPPER(email) en la cláusula WHERE, Oracle no podía utilizar el índice normal IX_T6_CLI_EMAIL y recurría a un TABLE ACCESS FULL de 1 426 lecturas.
+- **Arreglo aplicado (órdenes exactas) y por qué ese:**Creé de nuevo el índice basado en función sobre UPPER(email) con la cláusula ONLINE para no bloquear las operaciones DML concurrentes sobre T6.CLIENTE y recolecté sus estadísticas:
+CREATE INDEX t6.ix_t6_cli_email_up ON t6.cliente (UPPER(email)) ONLINE;
+EXEC DBMS_STATS.GATHER_INDEX_STATS('T6', 'IX_T6_CLI_EMAIL_UP');
+- **Verificación (archivo de evidencia con todo OK):**docs/bitacora/lab7/evidencia/incidentes/20261126T183913Z_INC-612_verificar.txt (confirma la existencia del índice basado en función IX_T6_CLI_EMAIL_UP, el acceso por índice en el plan y la reducción de lecturas de 1 426 a 58 por búsqueda).
+- **Prevención (qué evitaría que se repita):**Nunca ejecutar DROP INDEX directamente sobre índices aparentemente sin uso; ponerlos primero en estado INVISIBLE (ALTER INDEX ... INVISIBLE) durante varias semanas y comprobar su actividad real en DBA_INDEX_USAGE antes de eliminarlos definitivamente.
 
 ## Parte H · Reflexión
 1. De todo el laboratorio, ¿qué cambio dio más mejora por menos riesgo? Justifícalo con tus números.
+El cambio con mejor relación entre mejora obtenida y riesgo asumido fue el del Caso C17 (INC-604), donde bastó corregir el tipo de dato del parámetro pasado por la aplicación (de NUMBER a VARCHAR2 mediante TO_CHAR(:cp)) sin tocar índices, tablas ni parámetros del motor. Con ese único cambio inofensivo se eliminó la conversión implícita TO_NUMBER("CODIGO_POSTAL"), la latencia p95 cayó de 464 ms a 0,35 ms (una mejora de más de 1 300 veces), las lecturas lógicas por ejecución bajaron de 5 278 a 98 y la capacidad bajo la misma carga subió de 2 878 a 33 270 búsquedas (evidencias docs/bitacora/lab7/evidencia/casos/20261126T182135Z_C17_validar.txt y docs/bitacora/lab7/evidencia/casos/20261126T182136Z_C17_observar.txt).
 2. Un caso no evaluable (sin ★) que hayas hecho y qué aprendiste de él (opcional, cuenta para la certificación).
+Practiqué también el incidente adicional INC-608 (no evaluable para mi semilla E018, evidencia docs/bitacora/lab7/evidencia/incidentes/20261126T183336Z_INC-608_verificar.txt), donde aprendí que no basta con recoger estadísticas puntualmente sobre una columna sesgada (ESTADO): si la preferencia de tabla METHOD_OPT sigue fijada en FOR ALL COLUMNS SIZE 1, la siguiente recogida automática nocturna vuelve a borrar el histograma y reproduce la regresión de plan.
