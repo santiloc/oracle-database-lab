@@ -1,0 +1,10 @@
+== EVIDENCIA alumno=E018 hora=2026-11-26T18:39:13Z origen=t6/INC-612_verificar
+== EVIDENCIA contenedor=5cee27d91cd1 dbid=1509902213 arranque=2026-11-26T16:07:16 scn=14557797
+== INC-612 · verificar · alumno E018 · semilla 18
+
+Session altered.
+
+OK    Incidente INC-612 roto para E018 (semilla 18) el 2026-11-26 18:38 · correo de prueba Cliente15598@TiendaSur.es
+OK    CLIENTE tiene un índice basado en función
+OK    La búsqueda por correo va por índice (no recorre CLIENTE entera)
+OK    Lecturas de la búsqueda por correo: 58

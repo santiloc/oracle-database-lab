@@ -1,0 +1,76 @@
+== EVIDENCIA alumno=E018  origen=t6/salud
+== EVIDENCIA 
+ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY-MM-DD HH24:MI:SS'
+*
+ERROR at line 1:
+ORA-01034: The Oracle instance is not available for use. Start the instance.
+Process ID: 0
+Session ID: 0 Serial number: 0
+Help: https://docs.oracle.com/error-help/db/ora-01034/
+
+ALTER SESSION SET NLS_TIMESTAMP_FORMAT = 'YYYY-MM-DD HH24:MI:SS'
+*
+ERROR at line 1:
+ORA-01034: The Oracle instance is not available for use. Start the instance.
+Process ID: 0
+Session ID: 0 Serial number: 0
+Help: https://docs.oracle.com/error-help/db/ora-01034/
+
+ALTER SESSION SET NLS_TIMESTAMP_TZ_FORMAT = 'YYYY-MM-DD HH24:MI:SS TZH:TZM'
+*
+ERROR at line 1:
+ORA-01034: The Oracle instance is not available for use. Start the instance.
+Process ID: 0
+Session ID: 0 Serial number: 0
+Help: https://docs.oracle.com/error-help/db/ora-01034/
+
+ALTER SESSION SET CONTAINER = FREEPDB1
+*
+ERROR at line 1:
+ORA-01034: The Oracle instance is not available for use. Start the instance.
+Process ID: 0
+Session ID: 0 Serial number: 0
+Help: https://docs.oracle.com/error-help/db/ora-01034/
+
+== 1 · Carga frente a capacidad: AAS por minuto (V$CON_SYSMETRIC_HISTORY) y CPU_COUNT ==
+SELECT TO_CHAR(end_time, 'HH24:MI') AS minuto, ROUND(value, 2) AS aas
+*
+ERROR at line 1:
+ORA-01034: The Oracle instance is not available for use. Start the instance.
+Process ID: 0
+Session ID: 0 Serial number: 0
+Help: https://docs.oracle.com/error-help/db/ora-01034/
+
+SELECT CASE WHEN NVL(MAX(a.value), 0) > c.cpu THEN 'ROJO     AAS máximo ' || ROUND(MAX(a.value), 1) || ' > CPU_COUNT ' || c.cpu || ': hay cola (trabajo esperando CPU o recursos)'
+*
+ERROR at line 1:
+ORA-01034: The Oracle instance is not available for use. Start the instance.
+Process ID: 0
+Session ID: 0 Serial number: 0
+Help: https://docs.oracle.com/error-help/db/ora-01034/
+
+== 2 · En qué se va el tiempo (ASH, muestras de 1 s de sesiones activas de esta PDB) ==
+SELECT NVL(wait_class, 'CPU') AS wait_class, NVL(event, 'ON CPU') AS evento, COUNT(*) AS muestras,
+*
+ERROR at line 1:
+ORA-01034: The Oracle instance is not available for use. Start the instance.
+Process ID: 0
+Session ID: 0 Serial number: 0
+Help: https://docs.oracle.com/error-help/db/ora-01034/
+
+== 3 · Quién lo consume: SQL_ID y módulo con más muestras ==
+SELECT h.sql_id, h.module, h.action, COUNT(*) AS muestras, ROUND(100 * RATIO_TO_REPORT(COUNT(*)) OVER (), 1) AS pct,
+*
+ERROR at line 1:
+ORA-01034: The Oracle instance is not available for use. Start the instance.
+Process ID: 0
+Session ID: 0 Serial number: 0
+Help: https://docs.oracle.com/error-help/db/ora-01034/
+
+-- Siguiente paso: con el SQL_ID de arriba, «t6 plan SQL_ID» (playbook PB-2). Con esperas de una sola clase, PB-1 rama 2.
+ERROR:
+ORA-01012: not logged on
+Process ID: 0
+Session ID: 0 Serial number: 0
+Help: https://docs.oracle.com/error-help/db/ora-01012/
+
