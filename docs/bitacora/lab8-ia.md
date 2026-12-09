@@ -18,19 +18,21 @@ CÓMO SE RELLENA (léelo y borra este comentario si quieres; el script de evalua
   dices para qué lo usaste y adjuntas aquí el código y el prompt LITERAL.
 -->
 
-No he usado IA.
+He leído la política de uso de IA de la asignatura.
+
+# Declaración de uso de IA · Lab 8 · E018
 
 ## Entrada 1
-- **Herramienta:** 
+- **Herramienta:** Gemini (asistente de IA)
 - **Prompt (literal, copiado tal cual):**
 ```text
-
+Esta bien redactada esta respuesta para mi bitácora o como puedo expresarla mejor?
 ```
 - **Código recibido (el fragmento, o la ruta del archivo donde está):**
 ```sql
-
+no aplica
 ```
-- **Dónde lo usé (parte, script o pregunta):** 
-- **Propósito (para qué lo necesitaba):** 
-- **Qué hace (con mis palabras; línea a línea si es SQL corto):** 
-- **Evidencia de ejecución (archivo de docs/bitacora/lab8/evidencia con mi cabecera):** 
+- **Dónde lo usé (parte, script o pregunta):** Revisión de redacción de las respuestas en docs/bitacora/lab8-respuestas.md
+- **Propósito (para qué lo necesitaba):** Comprobar la claridad y corrección de la redacción de mis explicaciones propias a partir de los resultados obtenidos en mi entorno.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Sugiere mejoras de claridad, precisión técnica y estructura en la redacción de las respuestas escritas por mí para la bitácora, sin aportar código SQL.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab8/evidencia con mi cabecera):** No aplica
