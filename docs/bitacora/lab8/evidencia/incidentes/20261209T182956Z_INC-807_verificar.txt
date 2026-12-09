@@ -1,0 +1,6 @@
+== EVIDENCIA alumno=E018 hora=2026-12-09T18:29:56Z origen=t8/INC-807_verificar
+== EVIDENCIA contenedor=5cee27d91cd1 dbid=1509902213 arranque=2026-12-09T18:14:54 scn=18670353
+== INC-807 · verificar · alumno E018 · semilla 18
+OK    Incidente INC-807 roto para E018 (semilla 18) el 2026-12-09 18:22 · ESTADO a VARCHAR2(15)
+OK    PAGO_PENDIENTE.ESTADO ampliada a VARCHAR2(15) (15)
+OK    sesiones con PAGO_PENDIENTE bloqueada (0)

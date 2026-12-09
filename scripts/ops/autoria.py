@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""scripts/ops/autoria.py — comprobaciones de uso de IA y autoría de los Labs 6 y 7 (las mismas que aplica el docente).
+"""scripts/ops/autoria.py — comprobaciones de uso de IA y autoría de los Labs 6, 7 y 8 (las mismas que aplica el docente).
 
 Reglas fijas de la política de uso de IA (sin interpretación):
   D1  falta docs/bitacora/labN-ia.md, o no declara nada                                −0,5
   D2  una IA hizo commits: coautor o firma de IA en los commits del laboratorio,
       o archivos de agente en el repositorio (.claude/, CLAUDE.md, AGENTS.md, .cursor/…)  el mayor entre 35 % y 3 puntos
   D3  entrada de labN-ia.md con algún campo obligatorio vacío                                 −0,5 por entrada
-  D5  marca de texto generado en las respuestas                                    NR y −0,5 por pregunta
+  D5  marca de texto generado en las respuestas (contentReference, oaicite,
+      utm_source=chatgpt.com, utm_source=gemini)                                         NR y −0,5 por pregunta
   D6  evidencia sin cabecera, con otro código de alumno o de otra base de datos (DBID)    NR y −1 por evidencia
       (la comparación con la hora del commit y con otros alumnos la hace el docente)
 
 Uso:  python3 scripts/ops/autoria.py [--lab 7] [--repo .] [--alumno E0NN] [--desde lab6-final] [--ia docs/bitacora/lab7-ia.md]
       --lab fija los valores por defecto de ese laboratorio (6 si no se indica: compatible con el Lab 6).
-Lo ejecutan scripts/lab6/09-verificacion-final.sh y scripts/lab7/09-verificacion-final.sh.
+Lo ejecutan los scripts/labN/09-verificacion-final.sh de los Labs 6, 7 y 8.
 Sale con el número de problemas encontrados.
 """
 import argparse
@@ -35,12 +36,7 @@ CAMPOS = [  # (clave, texto que identifica la línea del campo en IA.md, admite 
     ('evidencia', 'evidencia de ejecución', True),
 ]
 NO_HE_USADO = re.compile(r'^\s*no he usado (la )?ia\b', re.I | re.M)
-MARCAS_TEXTO = [
-    'content' + 'Reference',
-    'oa' + 'icite',
-    'utm_source=' + 'chatgpt.com',
-    'utm_source=' + 'gemini',
-]
+MARCAS_TEXTO = ['contentReference', 'oaicite', 'utm_source=chatgpt.com', 'utm_source=gemini']
 ARCHIVOS_AGENTE = ['.claude', 'CLAUDE.md', 'AGENTS.md', '.cursor', '.cursorrules', 'GEMINI.md', '.gemini',
                    '.codex', '.aider.conf.yml', '.github/copilot-instructions.md', '.windsurfrules']
 FIRMA_IA = re.compile(r'(co-authored-by:.*(claude|anthropic|copilot|openai|chatgpt|codex|cursor|gemini|devin|aider)'
